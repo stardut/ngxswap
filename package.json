@@ -1,0 +1,13 @@
+{
+  "name": "ngxswap",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.19.0",
+  "scripts": {
+    "desktop": "pnpm --filter @ngxswap/desktop tauri dev",
+    "desktop:build": "pnpm --filter @ngxswap/desktop tauri build --no-bundle",
+    "desktop:release": "LC_ALL=C pnpm --filter @ngxswap/desktop tauri build --bundles app,dmg --ci",
+    "build": "pnpm --filter @ngxswap/desktop build",
+    "typecheck": "pnpm --filter @ngxswap/desktop typecheck"
+  }
+}
