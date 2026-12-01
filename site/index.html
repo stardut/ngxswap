@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="NgxSwap 是管理本机 Nginx 项目、域名和代理路由的 macOS 应用与 CLI。">
+    <link rel="icon" href="icon.png" type="image/png">
+    <link rel="stylesheet" href="style.css">
+    <title>NgxSwap · 本地 Nginx 管理</title>
+  </head>
+  <body>
+    <header class="shell masthead">
+      <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">NgxSwap</a>
+      <a href="https://github.com/stardut/ngxswap">GitHub ↗</a>
+    </header>
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <h1>本机 Nginx，<br>按项目管理。</h1>
+          <p class="intro">把域名和代理路由归到项目里，随时切换上游。桌面应用与 CLI 共用一份配置，保存后自动校验并重载。</p>
+          <div class="actions">
+            <a class="download" href="https://github.com/stardut/ngxswap/releases/latest/download/NgxSwap-macos-arm64.dmg">下载 macOS 版</a>
+            <a href="https://github.com/stardut/ngxswap/releases">版本记录 ↗</a>
+          </div>
+          <p class="platform">适用于 Apple Silicon Mac</p>
+        </div>
+        <div class="terminal">
+          <div class="terminal-heading"><span></span> 终端</div>
+          <pre><code><b>$</b> ngxswap projects set --name "Local API"
+<b>$</b> ngxswap routes set --project "Local API" \
+    --site dev.example.test --port 8081 \
+    --pattern /api/ --target http://127.0.0.1:3000
+<b>$</b> ngxswap start</code></pre>
+        </div>
+      </section>
+      <section class="features" aria-label="功能">
+        <article><h2>域名与路由</h2><p>多个项目可在同一域名使用不同路径。支持 HTTPS、正则匹配和上游组。</p></article>
+        <article><h2>保存即生效</h2><p>每次改动先交给 Nginx 校验。配置校验或重载失败时继续使用原有配置。</p></article>
+        <article><h2>桌面与 CLI</h2><p>在界面里管理项目和路由，或通过 CLI 将配置纳入本地开发脚本。</p></article>
+      </section>
+      <section class="install">
+        <h2>安装与更新</h2>
+        <p>打开 DMG，将 NgxSwap 拖入「应用程序」。在「设置」中选择已有的 Nginx，或通过 Homebrew 安装。以后可在「设置 → 应用更新」检查并安装新版。</p>
+        <p>应用采用 ad-hoc 签名，首次打开可能需要在 macOS「隐私与安全性」中确认。</p>
+      </section>
+    </main>
+    <footer class="shell"><a href="https://github.com/stardut/ngxswap/issues">反馈问题 ↗</a></footer>
+  </body>
+</html>

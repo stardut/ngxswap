@@ -1,6 +1,7 @@
 import { CircleAlert, FileText, Settings2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import brandMark from './assets/brand-mark.png';
+import { AppUpdateSettings } from './AppUpdateSettings';
 import { ConfigEditor, type Editor } from './ConfigEditor';
 import { ProjectsView } from './ConfigurationViews';
 import { EnvironmentDialog, LogsView, ToolsView } from './EnvironmentViews';
@@ -228,6 +229,7 @@ export function App() {
         {panel === 'logs' ? <LogsView />
           : <>
             <ToolsView key={view?.installation?.executable.path} installation={view?.installation} running={running} busy={busy} action={runTool} />
+            <AppUpdateSettings busy={busy} />
             {visibleError ? <pre className="form-error settings-feedback" role="alert">{visibleError}</pre>
               : settingsMessage && <p className="settings-feedback" role="status">{settingsMessage}</p>}
           </>}

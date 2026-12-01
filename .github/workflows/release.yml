@@ -1,0 +1,128 @@
+name: Release macOS app
+
+on: create
+
+permissions: {}
+
+concurrency:
+  group: ngxswap-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: macos-15
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.3.0'
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+      - name: Verify release source and version
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const tag = process.env.GITHUB_REF_NAME;
+          const version = JSON.parse(readFileSync('apps/desktop/src-tauri/tauri.conf.json', 'utf8')).version;
+          if (!/^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(tag) || tag !== `v${version}`) {
+            throw new Error('Tag must match the stable app version in tauri.conf.json.');
+          }
+          JS
+      - run: pnpm install --frozen-lockfile
+      - run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --target aarch64-apple-darwin
+      - name: Build app, DMG, and signed updater archive
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: >-
+          pnpm desktop:release --target aarch64-apple-darwin
+          --config '{"bundle":{"createUpdaterArtifacts":true}}' -- --locked
+      - name: Verify and stage release assets
+        working-directory: apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle
+        env:
+          RELEASE_ASSETS: ${{ runner.temp }}/release-assets
+        run: |
+          mkdir "$RELEASE_ASSETS"
+          lipo macos/NgxSwap.app/Contents/MacOS/ngxswap-desktop -verify_arch arm64
+          lipo macos/NgxSwap.app/Contents/MacOS/ngxswap -verify_arch arm64
+          codesign --verify --deep --strict macos/NgxSwap.app
+          dmg="dmg/NgxSwap_${GITHUB_REF_NAME#v}_aarch64.dmg"
+          hdiutil verify "$dmg"
+          test -s macos/NgxSwap.app.tar.gz
+          test -s macos/NgxSwap.app.tar.gz.sig
+          cp "$dmg" "$RELEASE_ASSETS/NgxSwap-macos-arm64.dmg"
+          cp macos/NgxSwap.app.tar.gz{,.sig} "$RELEASE_ASSETS/"
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const { GITHUB_REPOSITORY, GITHUB_REF_NAME, RELEASE_ASSETS } = process.env;
+          const archive = 'NgxSwap.app.tar.gz';
+          const signature = readFileSync(join(RELEASE_ASSETS, `${archive}.sig`), 'utf8').trim();
+          writeFileSync(join(RELEASE_ASSETS, 'latest.json'), JSON.stringify({
+            version: GITHUB_REF_NAME.slice(1),
+            platforms: {
+              'darwin-aarch64': {
+                signature,
+                url: `https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${archive}`,
+              },
+            },
+          }, null, 2) + '\n');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ngxswap-macos-arm64
+          path: ${{ runner.temp }}/release-assets/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ngxswap-macos-arm64
+          path: release-assets
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release-assets/* \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+
+  pages:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -6,6 +6,7 @@ pub mod model;
 pub mod nginx;
 mod render;
 mod runtime;
+mod updates;
 pub mod workspace;
 
 use std::{fs, path::PathBuf};
@@ -152,8 +153,12 @@ enum ToolAction {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Installation::default())
         .invoke_handler(tauri::generate_handler![
             detect_installation,
+            updates::check_app_update,
+            updates::install_app_update,
             watch_config,
             read_config,
             edit_config,

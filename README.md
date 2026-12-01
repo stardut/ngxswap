@@ -2,6 +2,8 @@
 
 NgxSwap 是一个管理本机 Nginx 配置的桌面应用和 CLI。两个入口都能新增、修改、启停和删除站点或路由。CLI 还支持代理预设和上游组。桌面和 CLI 保存时都会校验配置，并在 NgxSwap 的 Nginx 运行时自动重载。
 
+[项目首页](https://stardut.github.io/ngxswap/) · [下载 macOS 版](https://github.com/stardut/ngxswap/releases/latest)
+
 ## 项目与域名
 
 桌面左侧列出项目，右侧按域名显示该项目的代理路由。多个项目可以在同一域名配置不同的匹配路径，NgxSwap 会按原有顺序把它们生成到同一个 Nginx 入口。监听、域名别名和证书在域名设置中编辑。域名和路由必须属于项目。停用项目会跳过该项目的路由。删除项目会同时删除该项目的路由与独占域名，仍由其他项目使用的域名会保留。
@@ -80,7 +82,9 @@ CLI 可以用 `upstreams list|set|delete` 管理上游组。路由目标填写 `
 
 将 DMG 里的 NgxSwap 拖入「应用程序」。在「设置」里可选择 Nginx 可执行文件，或在已安装 Homebrew 时安装 Nginx。CLI 对应 `ngxswap nginx use --path /absolute/path/nginx` 和 `ngxswap nginx install`。默认搜索对应 Mac 架构的 Homebrew 位置。
 
-「设置 → 安装 CLI」会把随应用打包的 `ngxswap` 链接到 `~/.local/bin`。也可运行 `/Applications/NgxSwap.app/Contents/MacOS/ngxswap install-cli`。当前构建采用本地 ad-hoc 签名。
+「设置 → 安装 CLI」会把随应用打包的 `ngxswap` 链接到 `~/.local/bin`。也可运行 `/Applications/NgxSwap.app/Contents/MacOS/ngxswap install-cli`。当前构建采用 ad-hoc 签名，首次打开可能需要在 macOS「隐私与安全性」中确认。
+
+安装后，可在「设置 → 应用更新」检查新版，确认后下载安装并重启。
 
 ## 工程结构
 
@@ -100,3 +104,9 @@ pnpm desktop:release
 CLI 构建后位于 `apps/desktop/src-tauri/target/debug/ngxswap`。本机可用 `avenil start 'NgxSwap 桌面开发'` 启动桌面端。其他机器可以在 Avenil 中创建同名服务，工作目录指向仓库根目录，启动命令填 `pnpm desktop`。Tauri 会启动本地 Vite 开发服务，监听 `127.0.0.1:1431`。
 
 调试构建可设置绝对路径 `NGXSWAP_TEST_WORKSPACE`，用于桌面端和 CLI 的隔离验收。
+
+## 发布
+
+将版本写入 `package.json`、`apps/desktop/package.json`、`Cargo.toml` 和 `tauri.conf.json`，同步更新锁文件，再为已合入 `main` 的提交推送同版本的 `vX.Y.Z` tag。GitHub Actions 会构建 Apple Silicon 安装包和签名更新包，发布到 GitHub Releases 后部署首页。
+
+发布需要仓库 Actions secret `TAURI_SIGNING_PRIVATE_KEY`，必须与应用更新配置的公钥匹配。

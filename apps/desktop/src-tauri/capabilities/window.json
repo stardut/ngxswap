@@ -3,5 +3,5 @@
   "identifier": "main-window-chrome",
   "description": "允许主窗口操作标题区域及接收配置变更事件",
   "windows": ["main"],
-  "permissions": ["core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize", "core:event:allow-listen", "core:event:allow-unlisten"]
+  "permissions": ["core:app:allow-version", "core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize", "core:event:allow-listen", "core:event:allow-unlisten"]
 }
