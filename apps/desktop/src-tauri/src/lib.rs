@@ -167,6 +167,30 @@ pub fn run() {
             read_nginx_logs,
             configure_tools
         ])
-        .run(tauri::generate_context!())
-        .expect("NgxSwap failed to start");
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    if let Err(error) = window.hide() {
+                        eprintln!("Could not hide the main window: {error}");
+                    }
+                }
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("NgxSwap failed to start")
+        .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } = event
+            {
+                if let Some(window) = app.get_webview_window("main") {
+                    if let Err(error) = window.show().and_then(|()| window.set_focus()) {
+                        eprintln!("Could not reopen the main window: {error}");
+                    }
+                }
+            }
+        });
 }
